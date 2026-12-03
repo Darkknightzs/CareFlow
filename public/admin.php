@@ -22,7 +22,7 @@ if ($is_dark && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])
     if ($action === 'clear_queue') {
         $res = clearQueueData($pdo);
         if ($res['success']) {
-            $_SESSION['demo_msg'] = "Queue cleared successfully! Database reset to 0 patients for a fresh demo.";
+            $_SESSION['demo_msg'] = "All patient & queue data wiped! Database reset to 0 patients (doctors and staff preserved).";
             $_SESSION['demo_type'] = "info";
         } else {
             $_SESSION['demo_msg'] = "Error clearing queue: " . $res['error'];
@@ -181,12 +181,12 @@ if (!$is_ajax):
                 </div>
             </div>
 
-            <!-- Clear / Reset Action -->
-            <form method="POST" onsubmit="return confirm('Reset all active tokens and demo patients for today? (Doctors and staff logins remain intact)');" class="shrink-0">
+            <!-- Clear / Wipe Data Action -->
+            <form method="POST" onsubmit="return confirm('Wipe all patient and queue token data? (Doctors, staff accounts, and tables remain intact)');" class="shrink-0">
                 <input type="hidden" name="action" value="clear_queue">
                 <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 text-xs font-semibold transition-colors flex items-center gap-1.5">
                     <i class="ph-bold ph-trash text-sm"></i>
-                    <span>Clear &amp; Reset Queue</span>
+                    <span>Wipe All Data</span>
                 </button>
             </form>
         </div>

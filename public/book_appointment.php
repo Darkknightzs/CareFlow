@@ -120,6 +120,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'date' => date('l, M d, Y', strtotime($booking_date)),
                     'is_tomorrow' => ($booking_date === date('Y-m-d', strtotime('+1 day')))
                 ];
+            } catch (PDOException $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                if ($e->getCode() == '23000') {
+                    $error = "This appointment slot was just reserved by another patient. Please pick a different available slot.";
+                } else {
+                    error_log("Advance Booking Error: " . $e->getMessage());
+                    $error = "A system error occurred while processing your booking. Please try again.";
+                }
             } catch (Exception $e) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();

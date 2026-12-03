@@ -17,15 +17,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    // Known default credentials fallback mapping for zero-error foolproof deployment
-    $default_accounts = [
+    // Known demo credentials fallback — strictly gated behind DEMO_MODE=true
+    $demo_mode = filter_var(getenv('DEMO_MODE') ?: 'false', FILTER_VALIDATE_BOOLEAN);
+    $default_accounts = $demo_mode ? [
         'dark'       => ['pass' => 'dark',       'name' => 'Dark',                  'role' => 'Admin',        'doctor_id' => null],
         'admin'      => ['pass' => 'admin123',   'name' => 'System Administrator',  'role' => 'Admin',        'doctor_id' => null],
         'reception'  => ['pass' => 'recept123',  'name' => 'Receptionist',          'role' => 'Receptionist', 'doctor_id' => null],
         'dr.rajesh'  => ['pass' => 'rajesh123',  'name' => 'Dr. Rajesh Sharma',     'role' => 'Doctor',       'doctor_id' => 1],
         'dr.ananya'  => ['pass' => 'ananya123',  'name' => 'Dr. Ananya Mukherjee',  'role' => 'Doctor',       'doctor_id' => 2],
         'dr.vikram'  => ['pass' => 'vikram123',  'name' => 'Dr. Vikram Verma',      'role' => 'Doctor',       'doctor_id' => 3],
-    ];
+    ] : [];
 
     // Query database for user with self-healing fallback
     $user = false;
@@ -78,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($authenticated && $user) {
+        session_regenerate_id(true);
         $_SESSION['user_logged_in'] = true;
         $_SESSION['user_id'] = $user['user_id'];
         $_SESSION['user_name'] = $user['name'];
@@ -218,10 +220,6 @@ include '../includes/header.php';
                 <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Demo Accounts</span>
                 
                 <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="fillAcc('admin', 'admin123')" class="p-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700/80 text-left transition-all">
-                        <span class="block text-xs font-bold text-slate-900 dark:text-white">Admin</span>
-                    </button>
-
                     <button type="button" onclick="fillAcc('reception', 'recept123')" class="p-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700/80 text-left transition-all">
                         <span class="block text-xs font-bold text-slate-900 dark:text-white">Receptionist</span>
                     </button>
@@ -232,6 +230,10 @@ include '../includes/header.php';
 
                     <button type="button" onclick="fillAcc('dr.ananya', 'ananya123')" class="p-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700/80 text-left transition-all">
                         <span class="block text-xs font-bold text-slate-900 dark:text-white">Dr. Ananya (Cardiology)</span>
+                    </button>
+
+                    <button type="button" onclick="fillAcc('dr.vikram', 'vikram123')" class="p-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700/80 text-left transition-all">
+                        <span class="block text-xs font-bold text-slate-900 dark:text-white">Dr. Vikram (Ortho)</span>
                     </button>
                 </div>
             </div>

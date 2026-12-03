@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS queue_tokens (
     FOREIGN KEY (patient_id) REFERENCES patients(patient_id) ON DELETE CASCADE,
     FOREIGN KEY (doctor_id) REFERENCES doctors(doctor_id) ON DELETE CASCADE,
     CONSTRAINT unique_token_per_day UNIQUE (token_number, arrival_date),
+    CONSTRAINT unique_doctor_slot UNIQUE (doctor_id, scheduled_time),
     INDEX idx_queue_status (status),
     INDEX idx_queue_date (arrival_time),
     INDEX idx_booking_ref (booking_ref),
@@ -69,8 +70,8 @@ INSERT IGNORE INTO doctors (doctor_id, name, specialization, room_number, avg_se
 -- recept123
 INSERT IGNORE INTO users (name, role, username, password_hash, doctor_id) VALUES
 ('Receptionist', 'Receptionist', 'reception', '$2y$10$/sDFv5eHuxx9qp73JfnPmezQK4yL1C5ExUJcqP9zR0Y/p3k1VOK7q', NULL),
-('Dr. Rajesh Sharma', 'Doctor', 'dr.rajesh', '$2y$10$0vGh7K5ZMMd6QLbRRbTNjuWzWVtyC8Rpa254L4KiV51gg2kB0AOZ.', 1),
-('Dr. Ananya Mukherjee', 'Doctor', 'dr.ananya', '$2y$10$ZiPeUz0W6WlpFa4gNbt1EuxkSZEIFAgjfT2tBkxsP6MwjtwomGxIS', 2),
-('Dr. Vikram Verma', 'Doctor', 'dr.vikram', '$2y$10$58.e66F/pC2zD9W4s/zH5uP1s1uU904XW8y9Q8i2g1h3j4k5l6m7n', 3),
+('Dr. Rajesh Sharma', 'Doctor', 'dr.rajesh', '$2y$10$NQTNJxl0gwBMsD.HSEm7COodbtXRvcN7yUp2EiX5zQ3QatqMdWrGy', 1),
+('Dr. Ananya Mukherjee', 'Doctor', 'dr.ananya', '$2y$10$S5bbYk6QhNmUuHcGT7oXx.NL.mTwistL5WGv.47idBftGOPFlb1Ky', 2),
+('Dr. Vikram Verma', 'Doctor', 'dr.vikram', '$2y$10$823AFi0gVjx.Iygxuwlm9eG8Vi6bLNY4g7Vj/3oiKHr61PZF/mLji', 3),
 ('System Administrator', 'Admin', 'admin', '$2y$10$dsfbQKeFgFL7EWc0MMOcDe63IF/Taex/92e.UKqNxUcsQtIN6uBLO', NULL),
-('Dark', 'Admin', 'dark', '$2y$10$iMZZ6jVlq01nJjIvdnF4o.V4uR8wZ6j30gA9p0x.hM5qU8n7yZ7U6', NULL);
+('Dark', 'Admin', 'dark', '$2y$10$Robl1baUw.kgZyzXJNkRL.TvKV/ObycqKL/oYTZcFKfZUaviUXh3S', NULL);

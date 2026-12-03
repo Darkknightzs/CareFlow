@@ -194,7 +194,12 @@ function seedPatientDataset($pdo, $csv_path = null, $simulate_time = null) {
             if ($booking_type === 'Pre-Booked') {
                 $booking_counter++;
                 $booking_ref = sprintf("BK-%03d", $booking_counter);
-                $scheduled_time = $arrival_time ?: "$today 10:00:00";
+                if ($arrival_time) {
+                    $scheduled_time = $arrival_time;
+                } else {
+                    // Stagger unscheduled pre-booked slots so (doctor_id, scheduled_time) stays unique
+                    $scheduled_time = date('Y-m-d H:i:s', strtotime("$today 18:00:00") + (($booking_counter - 1) * 15 * 60));
+                }
             }
 
             // If checked-in (Waiting, In-Progress, Completed, or Walk-in)

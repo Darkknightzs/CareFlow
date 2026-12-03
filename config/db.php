@@ -142,7 +142,8 @@ if (!$pdo && $enable_ssl && $env_ssl !== 'true') {
 }
 
 if (!$pdo) {
-    die("Database Connection failed: " . ($last_error ? $last_error->getMessage() : 'Unknown error'));
+    error_log("Database Connection failed: " . ($last_error ? $last_error->getMessage() : 'Unknown error'));
+    die("Service temporarily unavailable. Please check database configuration.");
 }
 
 $GLOBALS['DB_ENGINE'] = 'mysql';
@@ -196,6 +197,10 @@ if (!$check_tbl && file_exists(__DIR__ . '/../database/schema.sql')) {
                 @$pdo->exec("ALTER TABLE queue_tokens ADD COLUMN booking_type VARCHAR(20) NOT NULL DEFAULT 'Walk-in'");
                 @$pdo->exec("ALTER TABLE queue_tokens ADD COLUMN scheduled_time DATETIME NULL");
                 @$pdo->exec("ALTER TABLE queue_tokens MODIFY COLUMN token_number VARCHAR(20) NULL");
+            }
+            $has_slot_idx = $pdo->query("SHOW INDEX FROM queue_tokens WHERE Key_name = 'unique_doctor_slot'")->fetch();
+            if (!$has_slot_idx) {
+                @$pdo->exec("ALTER TABLE queue_tokens ADD CONSTRAINT unique_doctor_slot UNIQUE (doctor_id, scheduled_time)");
             }
         } catch (Exception $e) {}
     }

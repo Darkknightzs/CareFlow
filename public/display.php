@@ -9,39 +9,58 @@ $is_ajax = isset($_GET['ajax']);
 $dept_stmt = $pdo->query("SELECT doctor_id, specialization, avg_service_time_in_minutes as avg_time FROM doctors");
 $departments_raw = $dept_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Auto-promote next waiting patient for any doctor who is free right now
-foreach ($departments_raw as $d_info) {
-    autoPromoteNextPatient($pdo, (int)$d_info['doctor_id']);
-}
-
-// Fetch all tokens for today (after any promotions)
-$stmt = $pdo->query("
+$tokens_sql = "
     SELECT qt.*, d.specialization, d.room_number 
     FROM queue_tokens qt
     JOIN doctors d ON qt.doctor_id = d.doctor_id
     WHERE (DATE(qt.arrival_time) = CURRENT_DATE OR qt.arrival_date = CURRENT_DATE)
     AND qt.token_number IS NOT NULL
     ORDER BY COALESCE(qt.scheduled_time, qt.arrival_time) ASC
-");
-$all_tokens = $stmt->fetchAll();
+";
+$all_tokens = $pdo->query($tokens_sql)->fetchAll();
+
+// Only auto-promote for doctors that currently have no In-Progress patient but do have Waiting patients
+$promoted_any = false;
+foreach ($departments_raw as $d_info) {
+    $did = (int)$d_info['doctor_id'];
+    $has_in_prog = false;
+    $has_waiting = false;
+    foreach ($all_tokens as $tok) {
+        if ((int)$tok['doctor_id'] !== $did) continue;
+        if ($tok['status'] === 'In-Progress') { $has_in_prog = true; break; }
+        if ($tok['status'] === 'Waiting') { $has_waiting = true; }
+    }
+    if (!$has_in_prog && $has_waiting && autoPromoteNextPatient($pdo, $did)) {
+        $promoted_any = true;
+    }
+}
+if ($promoted_any) {
+    $all_tokens = $pdo->query($tokens_sql)->fetchAll();
+}
 
 $department_data = [];
 foreach ($departments_raw as $doc) {
     $dept = $doc['specialization'];
     $avg_time = (int)$doc['avg_time'];
+    $did = (int)$doc['doctor_id'];
     
-    // Get In-Progress token for this department
-    $serving = array_filter($all_tokens, fn($t) => $t['specialization'] === $dept && $t['status'] === 'In-Progress');
-    // Get Waiting tokens
-    $waiting = array_filter($all_tokens, fn($t) => $t['specialization'] === $dept && $t['status'] === 'Waiting');
-    
-    // Reset keys
-    $serving = array_values($serving);
-    $waiting = array_values($waiting);
-    
-    // Calculate real average service time using the single source of truth
-    $wait_data = calculateDynamicWait($pdo, $doc['doctor_id']);
-    $display_wait = $wait_data['effective_avg'];
+    $serving = [];
+    $waiting = [];
+    $completed_durations = [];
+    foreach ($all_tokens as $t) {
+        if ((int)$t['doctor_id'] !== $did) continue;
+        if ($t['status'] === 'In-Progress') {
+            $serving[] = $t;
+        } elseif ($t['status'] === 'Waiting') {
+            $waiting[] = $t;
+        } elseif ($t['status'] === 'Completed' && !empty($t['service_start_time']) && !empty($t['service_end_time'])) {
+            $completed_durations[] = max(1, round((strtotime($t['service_end_time']) - strtotime($t['service_start_time'])) / 60));
+        }
+    }
+
+    $display_wait = count($completed_durations) > 0
+        ? round(array_sum($completed_durations) / count($completed_durations))
+        : $avg_time;
     
     $department_data[$dept] = [
         'serving' => count($serving) > 0 ? $serving[0] : null,

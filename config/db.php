@@ -55,6 +55,7 @@ $pdo_options = [
     PDO::ATTR_EMULATE_PREPARES => false,
     PDO::ATTR_TIMEOUT => 10,
     PDO::MYSQL_ATTR_MULTI_STATEMENTS => true,
+    PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+05:30'",
 ];
 
 // Determine if SSL is required (TiDB Cloud, Aiven, remote cloud DB, or DB_SSL=true)
@@ -148,16 +149,16 @@ if (!$pdo) {
 
 $GLOBALS['DB_ENGINE'] = 'mysql';
 
-// Synchronize MySQL connection session to IST (+05:30)
-@$pdo->exec("SET time_zone = '+05:30'");
+// Run one-time schema initialization / self-heal per server container lifecycle
+$init_flag = sys_get_temp_dir() . '/careflow_db_init_v2_' . md5($host . ':' . $port . '/' . $dbname) . '.flag';
+if (!file_exists($init_flag)) {
+    // Auto-create and populate schema if tables are missing
+    $check_tbl = false;
+    try {
+        $check_tbl = $pdo->query("SHOW TABLES LIKE 'users'")->fetch();
+    } catch (Exception $e) {}
 
-// Auto-create and populate schema if tables are missing
-$check_tbl = false;
-try {
-    $check_tbl = $pdo->query("SHOW TABLES LIKE 'users'")->fetch();
-} catch (Exception $e) {}
-
-if (!$check_tbl && file_exists(__DIR__ . '/../database/schema.sql')) {
+    if (!$check_tbl && file_exists(__DIR__ . '/../database/schema.sql')) {
     $schema_sql = file_get_contents(__DIR__ . '/../database/schema.sql');
     @$pdo->exec("SET FOREIGN_KEY_CHECKS = 0");
     $statements = array_filter(array_map('trim', explode(';', $schema_sql)));
@@ -239,4 +240,6 @@ if (!$check_tbl && file_exists(__DIR__ . '/../database/schema.sql')) {
             }
         } catch (Exception $e) {}
     }
+    @file_put_contents($init_flag, '1');
+}
 ?>
